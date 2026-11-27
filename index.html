@@ -30,7 +30,7 @@ function showGame(){ $('game').classList.remove('hide');$('joinCard').classList.
 async function load(){if(refreshing)return;refreshing=true;try{state=await rpc('hw_public_state');render();$('net').textContent='온라인 · 최신';}catch(e){$('net').textContent='재연결 중';toast('동기화 오류: '+e.message,true)}finally{refreshing=false}}
 function render(){if(!state)return;showGame();$('qText').textContent=String(state.question).padStart(2,'0')+' / 10';$('phase').textContent=state.phase==='ready'?'사회자 시작 대기':state.phase==='closed'?'문제 종료 · 정답 공개':`${state.stage}/10개 힌트 공개 · 현재 ${state.stage<=3?"90%":state.stage<=6?"93%":state.stage<=9?"95%":"98%"} 구간 · 정답 제출 진행`;
  $('hints').innerHTML=state.hints.length?state.hints.map(h=>`<div class="hint"><div class="hint-top"><b>${safe(h.text)}</b><b>${h.percent}%</b></div><div class="bar"><span style="width:${h.percent}%"></span></div></div>`).join(''):'<p class="muted">사회자가 힌트를 공개합니다.</p>';
- $('answerLine').innerHTML=state.answer?`<div class="status">정답: <b>${safe(state.answer)}</b></div>`:'';
+ $('answerLine').textContent=''; // 정답은 사회자 전용 관리화면에서만 표시
  $('teamBoard').innerHTML=[...state.teams].sort((a,b)=>b.score-a.score||a.id-b.id).map(t=>`<div class="team ${t.solved?'leader':''}"><div><b>${safe(t.name)}</b><div class="tiny muted">${t.solved?'정답 완료':t.submitted?'제출 완료':'대기 / 추리 중'}</div></div><b>${t.score}점</b></div>`).join('');
  const me=state.me, host=state.host; $('participantArea').classList.toggle('hide',!me||host);$('adminArea').classList.toggle('hide',!host);$('joinCard').classList.toggle('hide',!!me||host);
  if(me&&!host){$('myInfo').textContent=`${me.team}조 · ${me.nickname} · ${me.captain?'조 대표':'팀원'}`;$('captainArea').classList.toggle('hide',!me.captain);
