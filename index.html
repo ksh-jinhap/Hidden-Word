@@ -6,11 +6,11 @@
 <div id="message" class="statusline" aria-live="polite"></div>
 <section id="joinView"><div class="card hero"><h1>단어를 추리하고<br>팀의 점수를 올려라.</h1></div><div class="card"><h2>참가자 입장</h2><div class="grid"><label>참가 조<select id="joinTeam"></select></label><label>표시 이름<input id="joinName" maxlength="30" placeholder="이름 입력" autocomplete="off"></label></div><div class="join-actions"><button class="btn" id="joinBtn">게임 입장</button></div></div></section>
 <section id="loginView" class="hide"><div class="card"><h2>사회자 로그인</h2><label class="login-field">아이디<input type="email" id="hostEmail" autocomplete="username"></label><label class="login-field">비밀번호<input type="password" id="hostPassword" autocomplete="current-password"></label><div class="actions auth-actions"><button class="btn" id="hostLogin">로그인</button><button class="btn ghost" id="loginCancel">뒤로</button></div></div></section>
-<section id="playerView" class="hide"><div class="ticker meta"><span id="playerWho" class="badge"></span><button class="btn ghost small" id="rulesOpen">게임 방법 보기</button></div><div id="playerMain"></div><div class="card"><h2>실시간 점수판</h2><div id="playerScores" class="scoreboard"></div></div></section>
+<section id="playerView" class="hide"><div class="ticker meta"><span id="playerWho" class="badge"></span><button class="btn ghost small" id="rulesOpen">게임 방법 보기</button></div><div id="playerMain"></div><div class="card"><h2>맞힌 문제 수</h2><div id="playerScores" class="scoreboard"></div></div></section>
 <section id="hostView" class="hide">
  <div class="card"><div class="ticker"><h2 style="margin:0">사회자 관리</h2><button class="btn ghost small" id="hostLogout">로그아웃</button></div><div class="meta"><span id="hostPhase" class="badge"></span><span id="hostQuestionCounter" class="muted tiny"></span></div><div class="notice" id="hostAnswer">정답: -</div><div class="actions"><button class="btn" id="hostStart">문제 시작</button><button class="btn ghost" id="hostReveal">다음 힌트 1개 공개</button><button class="btn" id="hostClose">정답 공개</button><button class="btn ghost" id="hostNext">다음 문제 / 결과 발표</button></div><div id="hostTimer"></div><div id="hostHintList" style="margin-top:18px"></div></div>
  <div id="hostFinish" class="hide"></div>
- <div class="admin-layout"><div class="card"><h2>조별 제출 현황</h2><div id="hostGuesses"></div></div><div class="card"><h2>누적 실시간 점수</h2><div id="hostScores" class="scoreboard" style="grid-template-columns:repeat(2,minmax(0,1fr))"></div></div></div>
+ <div class="admin-layout"><div class="card"><h2>조별 제출 현황</h2><label for="hostHistoryQuestion">확인할 문제<select id="hostHistoryQuestion" aria-label="제출 현황을 확인할 문제"></select></label><div id="hostHistorySummary" class="muted tiny" style="margin:10px 0"></div><div id="hostGuesses"></div></div><div class="card"><h2>누적 실시간 점수</h2><div id="hostScores" class="scoreboard" style="grid-template-columns:repeat(2,minmax(0,1fr))"></div></div></div>
  <div class="card"><h2>문제 관리</h2><label>수정할 문제 선택<select id="questionSelect"></select></label><div class="grid"><label>정답<input id="editAnswer" maxlength="60" placeholder="정답 단어"></label><div><label>문제 조작</label><div class="actions" style="margin-top:7px"><button class="btn ghost small" id="newQuestion">새 문제</button><button class="btn danger small" id="deleteQuestion">문제 삭제</button></div></div></div><h3 style="margin-top:16px">힌트 목록 · 순서대로 공개</h3><div id="hintEditor"></div><div class="actions"><button class="btn ghost small" id="addHint">힌트 추가 (최대 10개)</button><button class="btn" id="saveQuestion">문제·힌트 저장</button></div><div class="floating-note">유사도(%)는 자유롭게 설정할 수 있으며 비워두어도 됩니다. 문제는 진행 중에 수정할 수 없습니다.</div></div>
  <div class="card"><h2>조 관리</h2><p class="muted tiny">조당 1명만 입장 가능합니다. ↑·↓로 순서를 바꾸고, 이름 변경·퇴장·삭제를 관리할 수 있습니다.</p><div id="teamEditor"></div><div class="actions"><input id="newTeamName" maxlength="30" placeholder="새 조 이름" style="max-width:240px"><button id="addTeam" class="btn ghost">조 추가</button></div></div>
  <div class="card"><h2>전체 초기화</h2><div class="actions"><button class="btn danger" id="fullReset">참가자·진행·제출·점수 전체 초기화</button></div><div class="floating-note">등록된 문제·힌트와 조 이름은 유지합니다. 기존 참가자는 다시 조와 이름을 선택해야 합니다.</div></div>
@@ -31,7 +31,7 @@ async function act(work){if(busy)return;busy=true;try{await work();await reload(
 async function ensureAuth(){const {data:{session}}=await db.auth.getSession();if(session)return session.user;const {data,error}=await db.auth.signInAnonymously();if(error)throw error;return data.user}
 async function reload(){const {data:{session}}=await db.auth.getSession();if(!session)return;const next=await rpc('hw3_state_get');
  if(prevEpoch!==null&&prevEpoch!==next.epoch&&next.me===null&&!next.host){notify('게임이 초기화되었습니다. 조와 이름으로 다시 입장하세요.');}
- prevEpoch=next.epoch;state=next;syncTimer(next);render();}
+ prevEpoch=next.epoch;state=next;syncTimer(next);render();if(next.host)await refreshQuestionHistory();}
 function syncTimer(s){timerAnchor=performance.now();timerRemaining=Math.max(0,Number(s.remaining_ms)||0);timerExpiredHandled=!!s.timed_out;}
 function paintCountdown(){if(!state||state.phase!=='live')return;const remaining=Math.max(0,timerRemaining-(performance.now()-timerAnchor));const expired=remaining<=0;const totalSeconds=Math.ceil(remaining/1000);const text=`${String(Math.floor(totalSeconds/60)).padStart(2,'0')}:${String(totalSeconds%60).padStart(2,'0')}`;
  document.querySelectorAll('[data-timer]').forEach(e=>e.textContent=text);
@@ -69,13 +69,18 @@ function scoreCards(teams,finished=false){
  const rank=new Map(ranked.map((t,i)=>[t.id,1+ranked.filter(x=>x.score>t.score).length]));
  return teams.map(t=>`<div class="score"><div><span class="muted tiny">${rank.get(t.id)}위</span><div><b>${esc(t.name)}</b></div>${finished?`<small>이번 문제 +${t.round_points||0}점</small>`:''}</div><strong>${t.score}<small>점</small></strong></div>`).join('')
 }
+function correctCountCards(teams){
+ const ranked=[...teams].sort((a,b)=>(Number(b.correct_count)||0)-(Number(a.correct_count)||0)||a.id-b.id);
+ const ranks=new Map(ranked.map(t=>[t.id,1+ranked.filter(x=>(Number(x.correct_count)||0)>(Number(t.correct_count)||0)).length]));
+ return teams.map(t=>`<div class="score"><div><span class="muted tiny">${ranks.get(t.id)}위</span><div><b>${esc(t.name)}</b></div></div><strong>${Number(t.correct_count)||0}<small>문제 정답</small></strong></div>`).join('');
+}
 function hintCards(hints){return hints.length?hints.map(h=>`<div class="hint"><div class="pair"><span>${h.pos}. ${esc(h.text)}</span><span>${h.percent===null||h.percent===undefined?'':esc(h.percent)+'%'}</span></div>${h.percent===null||h.percent===undefined?'':`<div class="bar"><span style="width:${Math.max(0,Math.min(100,Number(h.percent)||0))}%"></span></div>`}</div>`).join(''):'<div class="empty">사회자가 힌트를 공개합니다.</div>'}
 function resultPanel(s){const winners=(s.winners||[]).map(w=>w.name).join(' · ');return `<div class="winner"><div class="muted">최종 우승</div><h1>🏆 ${esc(winners||'우승 조 없음')} 우승!</h1><div class="muted">모든 문제가 종료되었습니다.</div></div><div class="card"><h2>최종 누적 점수</h2><div class="scoreboard">${scoreCards(s.teams)}</div></div>`}
 function render(){if(!state)return;const s=state;
  if(s.host){show('hostView');renderHost(s);return}
  if(!s.me){show('joinView');teamOptions();return}
  show('playerView');const myTeam=s.teams.find(t=>t.id===s.me.team_id);$('playerWho').textContent=`${myTeam?.name||'조'} · ${s.me.nickname}`;
- if(s.phase==='finished'){$('playerMain').innerHTML=resultPanel(s);$('playerScores').innerHTML=scoreCards(s.teams);return}
+ if(s.phase==='finished'){$('playerMain').innerHTML=resultPanel(s);$('playerScores').innerHTML=correctCountCards(s.teams);return}
  const closed=s.phase==='closed';const active=s.phase==='live';const canSubmit=active&&!s.me.submitted&&!s.me.solved&&!s.timed_out;
  // Show only to a team that solved on an earlier hint, never when the answer is first submitted.
  // No answer word or other team's correct status is included in the notification.
@@ -83,16 +88,49 @@ function render(){if(!state)return;const s=state;
  const solvedNotice=solvedEarlier?'<div class="solved-alert" role="status" aria-live="polite"><strong>정답을 맞추셨습니다.</strong><span>이 문제는 이미 정답 처리되었습니다. 다음 문제를 기다려 주세요.</span></div>':'';
  $('playerMain').innerHTML=`${solvedNotice}<div class="card"><div class="meta"><span class="badge">${s.question_number||'-'} / ${s.question_total}번 문제</span><span class="muted tiny">${statPhase(s)}</span></div><h2>문제 힌트</h2>${hintCards(s.hints)}${active?'<div class="timerline" id="playerTimer"><span class="muted tiny">이번 힌트 제출 마감까지</span><strong class="timecount" data-timer>02:00</strong><span data-timer-message></span></div>':''}</div>
  <div class="card"><h2>${esc(myTeam?.name||'우리 조')} 정답 제출</h2>${closed?`<div class="notice">정답: <strong>${esc(s.answer||'')}</strong><br>이번 문제 ${esc(myTeam?.round_points||0)}점 · 현재 누적 ${esc(myTeam?.score||0)}점</div>`:active?`<label class="hide" for="teamAnswer">정답</label><input id="teamAnswer" maxlength="60" placeholder="팀 정답을 입력하세요" ${canSubmit?'':'disabled'}><button class="btn" id="submitAnswer" ${canSubmit?'':'disabled'}>${s.me.submitted?'제출 완료':s.me.solved?'정답 완료':s.timed_out?'시간 종료 · 무응답':'팀 정답 제출'}</button>`:'<div class="muted">사회자의 문제 시작을 기다려 주세요.</div>'}</div>`;
- $('playerScores').innerHTML=scoreCards(s.teams,closed);paintCountdown();
+ $('playerScores').innerHTML=correctCountCards(s.teams);paintCountdown();
  if(canSubmit)$('submitAnswer').onclick=()=>act(async()=>{const word=$('teamAnswer').value.trim();if(!word)throw Error('정답을 입력해 주세요');if(!confirm(`우리 조 정답: ${word}\n이 힌트에서 한 번만 제출할 수 있습니다.`))return;await rpc('hw3_submit',{p_word:word});notify('팀 정답이 제출되었습니다.')});
 }
+let lastHistoryRequest=0;
+function renderQuestionHistory(data){
+ const rows=data?.teams||[];
+ $('hostHistorySummary').textContent=`${data.question_number}번 문제 · 정답: ${data.answer} · 조별 제출 기록`;
+ $('hostGuesses').innerHTML=rows.length?`<div class="tablewrap"><table><thead><tr><th>조</th><th>제출 답안 및 판정</th></tr></thead><tbody>${rows.map(t=>{
+ const entries=(t.entries||[]).map(g=>({stage:g.stage,html:`<div>${g.stage}번 힌트: <b>${esc(g.word)}</b> <span class="${g.correct?'good':'bad'}">${g.correct?'정답 +'+g.points+'점':'오답'}</span></div>`}));
+ const misses=[...(t.noresponses||[])];
+ if(data.is_current&&data.phase==='live'&&data.timed_out&&Number(t.members)>0){
+  const stage=Number(data.stage);
+  if(stage>0&&!entries.some(g=>g.stage===stage)&&!entries.some(g=>g.html.includes('정답 +'))&&!misses.includes(stage))misses.push(stage);
+ }
+ misses.forEach(n=>entries.push({stage:Number(n),html:`<div>${n}번 힌트: <span class="bad">무응답 (2분 초과)</span></div>`}));
+ entries.sort((a,b)=>a.stage-b.stage);
+ return `<tr><td><b>${esc(t.team_name)}</b></td><td>${entries.length?entries.map(x=>x.html).join(''):'<span class="muted">제출 없음</span>'}</td></tr>`;
+ }).join('')}</tbody></table></div>`:'<div class="empty">등록된 조 없음</div>';
+}
+async function refreshQuestionHistory(){
+ if(!state?.host)return;
+ const num=Number($('hostHistoryQuestion').value);
+ if(!Number.isInteger(num)||num<1){$('hostGuesses').innerHTML='<div class="empty">문제를 선택해 주세요.</div>';$('hostHistorySummary').textContent='';return;}
+ const request=++lastHistoryRequest;
+ try{const data=await rpc('hw3_host_question_submissions',{p_question_number:num});
+  if(request!==lastHistoryRequest||!state?.host||Number($('hostHistoryQuestion').value)!==num)return;
+  renderQuestionHistory(data);
+ }catch(e){if(request===lastHistoryRequest){$('hostHistorySummary').textContent='조회 실패';$('hostGuesses').textContent=e.message;}}
+}
+function updateHistoryOptions(){
+ const select=$('hostHistoryQuestion');const previous=select.value;
+ const numbers=hostQs.map(q=>q.seq).sort((a,b)=>a-b);
+ select.innerHTML=numbers.map(n=>`<option value="${n}">${n}번 문제</option>`).join('');
+ const preferred=numbers.includes(Number(previous))?Number(previous):numbers.includes(Number(state?.question_number))?Number(state.question_number):numbers[0];
+ if(preferred!==undefined)select.value=String(preferred);
+ refreshQuestionHistory();
+}
+$('hostHistoryQuestion').onchange=refreshQuestionHistory;
 function renderHost(s){$('hostPhase').textContent=statPhase(s);$('hostQuestionCounter').textContent=`${s.question_number||'-'} / ${s.question_total}문제 · 공개 힌트 ${s.stage}개`;
  $('hostTimer').innerHTML=s.phase==='live'?'<div class="timerline" id="adminTimer"><span class="muted tiny">현재 힌트 마감까지</span><strong class="timecount" data-timer>02:00</strong><span data-timer-message></span></div>':'';
  $('hostAnswer').textContent=`현재 정답: ${s.answer||'-'}`;$('hostHintList').innerHTML=hintCards(s.hints);
  $('hostScores').innerHTML=scoreCards(s.teams,s.phase==='closed');paintCountdown();
- const id2name=Object.fromEntries(s.teams.map(t=>[t.id,t.name]));
- const byTeam=new Map();for(const g of s.guesses)if(!byTeam.has(g.team_id))byTeam.set(g.team_id,[]);for(const g of s.guesses)byTeam.get(g.team_id).push(g);
- $('hostGuesses').innerHTML=s.teams.length?`<div class="tablewrap"><table><thead><tr><th>조</th><th>제출 답안 (힌트 순서)</th></tr></thead><tbody>${s.teams.map(t=>{const a=byTeam.get(t.id)||[];const unanswered=(s.noresponses||[]).filter(n=>n.team_id===t.id).map(n=>n.stage);if(s.timed_out&&s.phase==='live'&&t.members&&!t.solved&&!t.submitted&&!unanswered.includes(s.stage))unanswered.push(s.stage);const entries=[...a.map(g=>({stage:g.stage,html:`<div>${g.stage}번: <b>${esc(g.word)}</b> <span class="${g.correct?'good':'bad'}">${g.correct?'정답 +'+g.points+'점':'오답'}</span></div>`})),...unanswered.map(n=>({stage:n,html:`<div>${n}번: <span class="bad">무응답 (2분 초과)</span></div>`}))].sort((x,y)=>x.stage-y.stage);return `<tr><td><b>${esc(t.name)}</b></td><td>${entries.length?entries.map(x=>x.html).join(''):'<span class="muted">미제출</span>'}</td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">등록된 조 없음</div>';
+ // The question selector owns submission history; renderHost never overwrites it.
  $('hostFinish').classList.toggle('hide',s.phase!=='finished');$('hostFinish').innerHTML=s.phase==='finished'?resultPanel(s):'';
  $('hostStart').disabled=s.phase!=='ready'||!s.question_total;
  $('hostReveal').disabled=s.phase!=='live'||s.stage>=s.hint_total;
@@ -106,7 +144,7 @@ function renderHost(s){$('hostPhase').textContent=statPhase(s);$('hostQuestionCo
 async function reloadHostQuestions(){if(!state?.host)return;hostQs=await rpc('hw3_host_questions');const selected=$('questionSelect').value;
  $('questionSelect').innerHTML='<option value="">새 문제 작성</option>'+hostQs.map(q=>`<option value="${q.id}">${q.seq}. ${esc(q.answer)}</option>`).join('');
  $('questionSelect').value=hostQs.some(q=>q.id===selected)?selected:'';
- setQuestionEditor($('questionSelect').value||null);renderTeamsEditor();}
+ setQuestionEditor($('questionSelect').value||null);renderTeamsEditor();updateHistoryOptions();}
 function setQuestionEditor(id){editingId=id;const q=hostQs.find(q=>q.id===id);$('editAnswer').value=q?.answer||'';
  editorHints=(q?.hints||[]).map(h=>({text:h.text,percent:h.percent}));if(!editorHints.length)editorHints=[{text:'',percent:''}];paintHintEditor();}
 function paintHintEditor(){const locked=state?.phase==='live';$('hintEditor').innerHTML=editorHints.map((h,i)=>`<div class="line"><span class="muted tiny" style="width:20px">${i+1}</span><input class="hintword edit-hint" data-i="${i}" data-type="text" aria-label="${i+1}번 유사어" placeholder="유사어" value="${esc(h.text)}" ${locked?'disabled':''}><input class="hintpct edit-hint" data-i="${i}" data-type="percent" aria-label="${i+1}번 유사도" type="number" min="0" max="100" step="0.1" placeholder="%" value="${h.percent??''}" ${locked?'disabled':''}><button class="btn ghost small moveup" data-i="${i}" title="위로" ${locked||i===0?'disabled':''}>↑</button><button class="btn ghost small movedown" data-i="${i}" title="아래로" ${locked||i===editorHints.length-1?'disabled':''}>↓</button><button class="btn danger small removehint" data-i="${i}" title="삭제" ${locked?'disabled':''}>×</button></div>`).join('');
@@ -155,7 +193,7 @@ $('addTeam').onclick=()=>act(async()=>{const name=$('newTeamName').value.trim();
 let lastHostKey='',pollBusy=false;
 async function refresh(){if(pollBusy||busy)return;pollBusy=true;try{const {data:{session}}=await db.auth.getSession();if(!session)return;const next=await rpc('hw3_state_get');const hostKey=next.host?JSON.stringify([next.teams.map(t=>[t.id,t.name,t.members,t.sort_order]),next.question_total]):'';
  const hostWas=state?.host;const changed=JSON.stringify([next.epoch,next.revision,next.question_id,next.phase,next.teams.map(t=>[t.id,t.name,t.members,t.sort_order])])!==JSON.stringify([state?.epoch,state?.revision,state?.question_id,state?.phase,state?.teams?.map(t=>[t.id,t.name,t.members,t.sort_order])]);
- if(changed){const previousTotal=state?.question_total;state=next;syncTimer(next);render();if(next.host&&(hostKey!==lastHostKey||!hostWas)){renderTeamsEditor();if(next.question_total!==previousTotal||!hostWas)await reloadHostQuestions()}lastHostKey=hostKey}
+ if(changed){const previousTotal=state?.question_total;state=next;syncTimer(next);render();if(next.host&&(hostKey!==lastHostKey||!hostWas)){renderTeamsEditor();if(next.question_total!==previousTotal||!hostWas)await reloadHostQuestions()}if(next.host)await refreshQuestionHistory();lastHostKey=hostKey}
  }catch(e){notify('연결 확인 필요: '+e.message,true)}finally{pollBusy=false}}
 async function init(){try{const {data:{session}}=await db.auth.getSession();if(session){state=await rpc('hw3_state_get');prevEpoch=state.epoch;syncTimer(state);render();if(state.host){await reloadHostQuestions();lastHostKey=JSON.stringify([state.teams.map(t=>[t.id,t.name,t.members,t.sort_order]),state.question_total])}}else{show('joinView');await ensureAuth();state=await rpc('hw3_state_get');prevEpoch=state.epoch;syncTimer(state);render()}
  db.channel('hw3-live').on('postgres_changes',{event:'*',schema:'public',table:'hw3_state'},()=>refresh()).subscribe();setInterval(refresh,2500);setInterval(paintCountdown,250);
