@@ -115,7 +115,7 @@ function renderTeamsEditor(){if(!state)return;const disabled=state.phase==='live
  const id=Number(b.dataset.id),dir=Number(b.dataset.dir);
  await rpc('hw3_team_move',{p_team:id,p_direction:dir});
  // Refresh local view immediately; don't wait for Realtime or the periodic poll.
- await reload();renderTeamsEditor();notify('조 순서를 변경했습니다');
+ await reload();renderTeamsEditor();lastHostKey=JSON.stringify([state.teams.map(t=>[t.id,t.name,t.members,t.sort_order]),state.question_total]);notify('조 순서를 변경했습니다');
 }));
  document.querySelectorAll('.rename-team').forEach(b=>b.onclick=()=>act(async()=>{
  const t=state.teams.find(x=>x.id===Number(b.dataset.id));
@@ -149,11 +149,11 @@ $('saveQuestion').onclick=()=>act(async()=>{const answer=$('editAnswer').value.t
 $('deleteQuestion').onclick=()=>act(async()=>{if(!editingId)throw Error('삭제할 문제를 선택하세요');if(!confirm('이 문제와 해당 힌트를 삭제할까요?'))return;await rpc('hw3_delete_question',{p_id:editingId});await reloadHostQuestions();notify('문제가 삭제되었습니다')});
 $('addTeam').onclick=()=>act(async()=>{const name=$('newTeamName').value.trim();if(!name)throw Error('조 이름을 입력하세요');await rpc('hw3_team_add',{p_name:name});$('newTeamName').value='';await reload();renderTeamsEditor();notify('조가 추가되었습니다')});
 let lastHostKey='',pollBusy=false;
-async function refresh(){if(pollBusy||busy)return;pollBusy=true;try{const {data:{session}}=await db.auth.getSession();if(!session)return;const next=await rpc('hw3_state_get');const hostKey=next.host?JSON.stringify([next.teams.map(t=>[t.id,t.name,t.members]),next.question_total]):'';
- const hostWas=state?.host;const changed=JSON.stringify([next.epoch,next.revision,next.question_id,next.phase,next.teams.map(t=>[t.id,t.name,t.members])])!==JSON.stringify([state?.epoch,state?.revision,state?.question_id,state?.phase,state?.teams?.map(t=>[t.id,t.name,t.members])]);
+async function refresh(){if(pollBusy||busy)return;pollBusy=true;try{const {data:{session}}=await db.auth.getSession();if(!session)return;const next=await rpc('hw3_state_get');const hostKey=next.host?JSON.stringify([next.teams.map(t=>[t.id,t.name,t.members,t.sort_order]),next.question_total]):'';
+ const hostWas=state?.host;const changed=JSON.stringify([next.epoch,next.revision,next.question_id,next.phase,next.teams.map(t=>[t.id,t.name,t.members,t.sort_order])])!==JSON.stringify([state?.epoch,state?.revision,state?.question_id,state?.phase,state?.teams?.map(t=>[t.id,t.name,t.members,t.sort_order])]);
  if(changed){const previousTotal=state?.question_total;state=next;syncTimer(next);render();if(next.host&&(hostKey!==lastHostKey||!hostWas)){renderTeamsEditor();if(next.question_total!==previousTotal||!hostWas)await reloadHostQuestions()}lastHostKey=hostKey}
  }catch(e){notify('연결 확인 필요: '+e.message,true)}finally{pollBusy=false}}
-async function init(){try{const {data:{session}}=await db.auth.getSession();if(session){state=await rpc('hw3_state_get');prevEpoch=state.epoch;syncTimer(state);render();if(state.host){await reloadHostQuestions();lastHostKey=JSON.stringify([state.teams.map(t=>[t.id,t.name,t.members]),state.question_total])}}else{show('joinView');await ensureAuth();state=await rpc('hw3_state_get');prevEpoch=state.epoch;syncTimer(state);render()}
+async function init(){try{const {data:{session}}=await db.auth.getSession();if(session){state=await rpc('hw3_state_get');prevEpoch=state.epoch;syncTimer(state);render();if(state.host){await reloadHostQuestions();lastHostKey=JSON.stringify([state.teams.map(t=>[t.id,t.name,t.members,t.sort_order]),state.question_total])}}else{show('joinView');await ensureAuth();state=await rpc('hw3_state_get');prevEpoch=state.epoch;syncTimer(state);render()}
  db.channel('hw3-live').on('postgres_changes',{event:'*',schema:'public',table:'hw3_state'},()=>refresh()).subscribe();setInterval(refresh,2500);setInterval(paintCountdown,250);
  }catch(e){notify('초기화 오류: '+e.message,true);console.error(e)}}
 init();
