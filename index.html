@@ -12,7 +12,7 @@
  <div id="hostFinish" class="hide"></div>
  <div class="admin-layout"><div class="card"><h2>조별 제출 현황</h2><div id="hostGuesses"></div></div><div class="card"><h2>누적 실시간 점수</h2><div id="hostScores" class="scoreboard" style="grid-template-columns:repeat(2,minmax(0,1fr))"></div></div></div>
  <div class="card"><h2>문제 관리</h2><label>수정할 문제 선택<select id="questionSelect"></select></label><div class="grid"><label>정답<input id="editAnswer" maxlength="60" placeholder="정답 단어"></label><div><label>문제 조작</label><div class="actions" style="margin-top:7px"><button class="btn ghost small" id="newQuestion">새 문제</button><button class="btn danger small" id="deleteQuestion">문제 삭제</button></div></div></div><h3 style="margin-top:16px">힌트 목록 · 순서대로 공개</h3><div id="hintEditor"></div><div class="actions"><button class="btn ghost small" id="addHint">힌트 추가 (최대 10개)</button><button class="btn" id="saveQuestion">문제·힌트 저장</button></div><div class="floating-note">유사도(%)는 자유롭게 설정할 수 있으며 비워두어도 됩니다. 문제는 진행 중에 수정할 수 없습니다.</div></div>
- <div class="card"><h2>조 관리</h2><p class="muted tiny">각 조는 참가자 1명만 입장 가능합니다. ↑·↓ 버튼으로 표시 순서를 바꾸고, 퇴장 버튼으로 등록된 참가자를 정리할 수 있습니다.</p><div id="teamEditor"></div><div class="actions"><input id="newTeamName" maxlength="30" placeholder="새 조 이름" style="max-width:240px"><button id="addTeam" class="btn ghost">조 추가</button></div></div>
+ <div class="card"><h2>조 관리</h2><p class="muted tiny">조당 1명만 입장 가능합니다. ↑·↓로 순서를 바꾸고, 이름 변경·퇴장·삭제를 관리할 수 있습니다.</p><div id="teamEditor"></div><div class="actions"><input id="newTeamName" maxlength="30" placeholder="새 조 이름" style="max-width:240px"><button id="addTeam" class="btn ghost">조 추가</button></div></div>
  <div class="card"><h2>전체 초기화</h2><div class="actions"><button class="btn danger" id="fullReset">참가자·진행·제출·점수 전체 초기화</button></div><div class="floating-note">등록된 문제·힌트와 조 이름은 유지합니다. 기존 참가자는 다시 조와 이름을 선택해야 합니다.</div></div>
 </section>
 <div id="rulesModal" class="modal hide" role="presentation"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="rulesHeading" tabindex="-1"><div class="ticker"><h2 id="rulesHeading">게임 방법</h2><button class="btn ghost small close" id="rulesClose">닫기 ✕</button></div><p>사회자가 문제를 시작하면 힌트가 하나씩 공개됩니다. 힌트를 바탕으로 숨겨진 정답을 추리하세요.</p><ol><li>조와 이름으로 입장합니다.</li><li>사회자가 공개한 힌트와 유사도를 확인합니다.</li><li>각 조는 힌트 하나당 팀 정답을 <b>한 번</b> 제출할 수 있습니다. 조원 중 먼저 제출한 정답이 해당 힌트의 팀 답안으로 확정됩니다.</li><li>틀렸다면 다음 힌트에서 다시 도전할 수 있습니다. 정답을 맞히면 해당 문제의 추가 제출은 종료됩니다.</li><li>사회자가 '정답 공개'를 누르면 정답, 이번 문제 점수와 누적 순위를 확인합니다.</li></ol><p>1번째 힌트 정답 10점, 2번째 9점, 3번째 8점… 9번째 2점, 10번째 1점입니다. 모든 문제가 끝나면 우승 조가 발표됩니다.</p><button class="btn" id="rulesConfirm">확인</button></div></div>
@@ -33,7 +33,16 @@ async function ensureAuth(){const {data:{session}}=await db.auth.getSession();if
 async function reload(){const {data:{session}}=await db.auth.getSession();if(!session)return;const next=await rpc('hw3_state_get');
  if(prevEpoch!==null&&prevEpoch!==next.epoch&&next.me===null&&!next.host){notify('게임이 초기화되었습니다. 조와 이름으로 다시 입장하세요.');}
  prevEpoch=next.epoch;state=next;render();}
-function teamOptions(){const teams=state?.teams||[];const selected=$('joinTeam').value;$('joinTeam').innerHTML=teams.map(t=>`<option value="${t.id}" ${t.members>=1?'disabled':''}>${esc(t.name)}${t.members>=1?' · 입장 완료':''}</option>`).join('');if(teams.some(t=>String(t.id)===selected&&t.members<1))$('joinTeam').value=selected;else $('joinTeam').selectedIndex=[...$('joinTeam').options].findIndex(o=>!o.disabled)}
+function teamOptions(){
+ const select=$('joinTeam'),teams=state?.teams||[],selected=select.value;
+ if(!teams.length){select.innerHTML='<option value="">등록된 조가 없습니다</option>';select.disabled=true;$('joinBtn').disabled=true;return;}
+ select.disabled=false;
+ const available=teams.some(t=>Number(t.members||0)<1);
+ select.innerHTML=(available?'':'<option value="" selected>모든 조가 입장 완료되었습니다</option>')+teams.map(t=>`<option value="${t.id}" ${Number(t.members||0)>=1?'disabled':''}>${esc(t.name)}${Number(t.members||0)>=1?' (입장 완료)':''}</option>`).join('');
+ if(available){const valid=teams.some(t=>String(t.id)===selected&&Number(t.members||0)<1);select.value=valid?selected:String(teams.find(t=>Number(t.members||0)<1).id)}
+ else select.value='';
+ $('joinBtn').disabled=!available;
+}
 function scoreCards(teams,finished=false){const sorted=[...teams].sort((a,b)=>b.score-a.score||a.id-b.id);return sorted.map((t,i)=>`<div class="score"><div><span class="muted tiny">${i+1}위</span><div><b>${esc(t.name)}</b></div>${finished?`<small>이번 문제 +${t.round_points||0}점</small>`:''}</div><strong>${t.score}<small>점</small></strong></div>`).join('')}
 function hintCards(hints){return hints.length?hints.map(h=>`<div class="hint"><div class="pair"><span>${h.pos}. ${esc(h.text)}</span><span>${h.percent===null||h.percent===undefined?'':esc(h.percent)+'%'}</span></div>${h.percent===null||h.percent===undefined?'':`<div class="bar"><span style="width:${Math.max(0,Math.min(100,Number(h.percent)||0))}%"></span></div>`}</div>`).join(''):'<div class="empty">사회자가 힌트를 공개합니다.</div>'}
 function resultPanel(s){const winners=(s.winners||[]).map(w=>w.name).join(' · ');return `<div class="winner"><div class="muted">최종 우승</div><h1>🏆 ${esc(winners||'우승 조 없음')} 우승!</h1><div class="muted">모든 문제가 종료되었습니다.</div></div><div class="card"><h2>최종 누적 점수</h2><div class="scoreboard">${scoreCards(s.teams)}</div></div>`}
@@ -75,8 +84,23 @@ function paintHintEditor(){const locked=state?.phase==='live';$('hintEditor').in
  document.querySelectorAll('.moveup,.movedown,.removehint').forEach(el=>el.onclick=()=>{const i=Number(el.dataset.i);if(el.classList.contains('removehint'))editorHints.splice(i,1);else{const j=i+(el.classList.contains('moveup')?-1:1);[editorHints[i],editorHints[j]]=[editorHints[j],editorHints[i]]}paintHintEditor()});
 }
 function renderTeamsEditor(){if(!state)return;const disabled=state.phase==='live';const teams=state.teams;
- $('teamEditor').innerHTML=teams.map((t,i)=>`<div class="team-item"><div class="team-item-title"><b>${i+1}. ${esc(t.name)}</b><span class="muted tiny"> · ${t.members? '참가자 등록됨':'빈 조'} · ${t.score}점</span></div><div class="team-controls"><button class="btn ghost small order-team" data-id="${t.id}" data-dir="-1" title="위로 이동" ${disabled||i===0?'disabled':''}>↑</button><button class="btn ghost small order-team" data-id="${t.id}" data-dir="1" title="아래로 이동" ${disabled||i===teams.length-1?'disabled':''}>↓</button>${t.members?`<button class="btn ghost small kick-team" data-id="${t.id}" ${disabled?'disabled':''}>퇴장</button>`:''}<button class="btn danger small remove-team" data-id="${t.id}" ${disabled?'disabled':''}>삭제</button></div></div>`).join('');
- document.querySelectorAll('.order-team').forEach(b=>b.onclick=()=>act(async()=>{await rpc('hw3_team_move',{p_team:Number(b.dataset.id),p_direction:Number(b.dataset.dir)});notify('조 순서가 변경되었습니다') }));
+ $('teamEditor').innerHTML=teams.map((t,i)=>`<div class="team-item"><div class="team-item-title"><b>${i+1}. ${esc(t.name)}</b><span class="muted tiny"> · ${t.members? '참가자 등록됨':'빈 조'} · ${t.score}점</span></div><div class="team-controls"><button class="btn ghost small order-team" data-id="${t.id}" data-dir="-1" title="위로 이동" ${disabled||i===0?'disabled':''}>↑</button><button class="btn ghost small order-team" data-id="${t.id}" data-dir="1" title="아래로 이동" ${disabled||i===teams.length-1?'disabled':''}>↓</button><button class="btn ghost small rename-team" data-id="${t.id}" ${disabled?'disabled':''}>이름 변경</button>${t.members?`<button class="btn ghost small kick-team" data-id="${t.id}" ${disabled?'disabled':''}>퇴장</button>`:''}<button class="btn danger small remove-team" data-id="${t.id}" ${disabled?'disabled':''}>삭제</button></div></div>`).join('');
+ document.querySelectorAll('.order-team').forEach(b=>b.onclick=()=>act(async()=>{
+ const id=Number(b.dataset.id),dir=Number(b.dataset.dir);
+ await rpc('hw3_team_move',{p_team:id,p_direction:dir});
+ // Refresh local view immediately; don't wait for Realtime or the periodic poll.
+ await reload();renderTeamsEditor();notify('조 순서를 변경했습니다');
+}));
+ document.querySelectorAll('.rename-team').forEach(b=>b.onclick=()=>act(async()=>{
+ const t=state.teams.find(x=>x.id===Number(b.dataset.id));
+ if(!t)return;
+ const proposed=prompt('새 조 이름을 입력하세요 (30자 이내)',t.name);
+ if(proposed===null)return;
+ const name=proposed.trim();if(!name||name.length>30)throw Error('조 이름을 1~30자로 입력하세요');
+ if(name===t.name)return;
+ await rpc('hw3_team_rename',{p_team:t.id,p_name:name});
+ await reload();renderTeamsEditor();notify('조 이름을 변경했습니다');
+ }));
  document.querySelectorAll('.kick-team').forEach(b=>b.onclick=()=>act(async()=>{const t=state.teams.find(x=>x.id===Number(b.dataset.id));if(!confirm(`${t.name}의 참가자를 퇴장시킬까요? 해당 참가자는 다시 입장할 수 있습니다. 기존 제출 답안과 점수는 유지됩니다.`))return;await rpc('hw3_team_kick',{p_team:t.id});notify('등록된 참가자를 퇴장시켰습니다') }));
  document.querySelectorAll('.remove-team').forEach(b=>b.onclick=()=>act(async()=>{const t=state.teams.find(x=>x.id===Number(b.dataset.id));if(!confirm(`${t.name}을 삭제할까요? 해당 조의 참가 기록·제출·점수가 사라집니다.`))return;await rpc('hw3_team_remove',{p_team:t.id});await reloadHostQuestions();notify('조가 삭제되었습니다') }));}
 function openRules(){$('rulesModal').classList.remove('hide');$('rulesClose').focus()}
@@ -97,13 +121,13 @@ $('addHint').onclick=()=>{if(editorHints.length>=10){notify('힌트는 최대 10
 $('saveQuestion').onclick=()=>act(async()=>{const answer=$('editAnswer').value.trim();const hints=editorHints.map(x=>({text:String(x.text||'').trim(),percent:x.percent===''?null:Number(x.percent)}));if(!answer||hints.length<1||hints.some(x=>!x.text||x.percent!==null&&(!Number.isFinite(x.percent)||x.percent<0||x.percent>100))){throw Error('정답·힌트·유사도를 확인하세요')}
  await rpc('hw3_save_question',{p_id:editingId,p_answer:answer,p_hints:hints});await reloadHostQuestions();notify('문제와 유사어가 저장되었습니다')});
 $('deleteQuestion').onclick=()=>act(async()=>{if(!editingId)throw Error('삭제할 문제를 선택하세요');if(!confirm('이 문제와 해당 힌트를 삭제할까요?'))return;await rpc('hw3_delete_question',{p_id:editingId});await reloadHostQuestions();notify('문제가 삭제되었습니다')});
-$('addTeam').onclick=()=>act(async()=>{const name=$('newTeamName').value.trim();if(!name)throw Error('조 이름을 입력하세요');await rpc('hw3_team_add',{p_name:name});$('newTeamName').value='';notify('조가 추가되었습니다')});
+$('addTeam').onclick=()=>act(async()=>{const name=$('newTeamName').value.trim();if(!name)throw Error('조 이름을 입력하세요');await rpc('hw3_team_add',{p_name:name});$('newTeamName').value='';await reload();renderTeamsEditor();notify('조가 추가되었습니다')});
 let lastHostKey='',pollBusy=false;
-async function refresh(){if(pollBusy||busy)return;pollBusy=true;try{const {data:{session}}=await db.auth.getSession();if(!session)return;const next=await rpc('hw3_state_get');const hostKey=next.host?JSON.stringify([next.teams.map(t=>[t.id,t.members]),next.question_total]):'';
- const hostWas=state?.host;const changed=JSON.stringify([next.epoch,next.revision,next.question_id,next.phase,next.teams.map(t=>[t.id,t.members])])!==JSON.stringify([state?.epoch,state?.revision,state?.question_id,state?.phase,state?.teams?.map(t=>[t.id,t.members])]);
- if(changed){state=next;render();if(next.host&&(hostKey!==lastHostKey||!hostWas)){await reloadHostQuestions()}lastHostKey=hostKey}
+async function refresh(){if(pollBusy||busy)return;pollBusy=true;try{const {data:{session}}=await db.auth.getSession();if(!session)return;const next=await rpc('hw3_state_get');const hostKey=next.host?JSON.stringify([next.teams.map(t=>[t.id,t.name,t.members]),next.question_total]):'';
+ const hostWas=state?.host;const changed=JSON.stringify([next.epoch,next.revision,next.question_id,next.phase,next.teams.map(t=>[t.id,t.name,t.members])])!==JSON.stringify([state?.epoch,state?.revision,state?.question_id,state?.phase,state?.teams?.map(t=>[t.id,t.name,t.members])]);
+ if(changed){const previousTotal=state?.question_total;state=next;render();if(next.host&&(hostKey!==lastHostKey||!hostWas)){renderTeamsEditor();if(next.question_total!==previousTotal||!hostWas)await reloadHostQuestions()}lastHostKey=hostKey}
  }catch(e){notify('연결 확인 필요: '+e.message,true)}finally{pollBusy=false}}
-async function init(){try{const {data:{session}}=await db.auth.getSession();if(session){state=await rpc('hw3_state_get');prevEpoch=state.epoch;render();if(state.host){await reloadHostQuestions();lastHostKey=JSON.stringify([state.teams.map(t=>[t.id,t.members]),state.question_total])}}else{show('joinView');await ensureAuth();state=await rpc('hw3_state_get');prevEpoch=state.epoch;render()}
+async function init(){try{const {data:{session}}=await db.auth.getSession();if(session){state=await rpc('hw3_state_get');prevEpoch=state.epoch;render();if(state.host){await reloadHostQuestions();lastHostKey=JSON.stringify([state.teams.map(t=>[t.id,t.name,t.members]),state.question_total])}}else{show('joinView');await ensureAuth();state=await rpc('hw3_state_get');prevEpoch=state.epoch;render()}
  db.channel('hw3-live').on('postgres_changes',{event:'*',schema:'public',table:'hw3_state'},()=>refresh()).subscribe();setInterval(refresh,2500);
  }catch(e){notify('초기화 오류: '+e.message,true);console.error(e)}}
 init();
