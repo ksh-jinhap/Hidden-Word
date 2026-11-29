@@ -38,12 +38,29 @@ function teamOptions(){
  if(!teams.length){select.innerHTML='<option value="">등록된 조가 없습니다</option>';select.disabled=true;$('joinBtn').disabled=true;return;}
  select.disabled=false;
  const available=teams.some(t=>Number(t.members||0)<1);
- select.innerHTML=(available?'':'<option value="" selected>모든 조가 입장 완료되었습니다</option>')+teams.map(t=>`<option value="${t.id}" ${Number(t.members||0)>=1?'disabled':''}>${esc(t.name)}${Number(t.members||0)>=1?' (입장 완료)':''}</option>`).join('');
+ // Keep occupied teams selectable so the player can see the entry-completed popup.
+ // The server-side one-person restriction remains the final authority.
+ select.innerHTML=(available?'':'<option value="">모든 조가 입장 완료되었습니다</option>')+teams.map(t=>`<option value="${t.id}">${esc(t.name)}${Number(t.members||0)>=1?' (입장 완료)':''}</option>`).join('');
  if(available){const valid=teams.some(t=>String(t.id)===selected&&Number(t.members||0)<1);select.value=valid?selected:String(teams.find(t=>Number(t.members||0)<1).id)}
  else select.value='';
  $('joinBtn').disabled=!available;
 }
-function scoreCards(teams,finished=false){const sorted=[...teams].sort((a,b)=>b.score-a.score||a.id-b.id);return sorted.map((t,i)=>`<div class="score"><div><span class="muted tiny">${i+1}위</span><div><b>${esc(t.name)}</b></div>${finished?`<small>이번 문제 +${t.round_points||0}점</small>`:''}</div><strong>${t.score}<small>점</small></strong></div>`).join('')}
+// Occupied teams can be tapped, but may not be joined.
+$('joinTeam').addEventListener('change',()=>{
+ const select=$('joinTeam'), team=state?.teams?.find(t=>String(t.id)===select.value);
+ if(team&&Number(team.members||0)>=1){
+  alert('해당 조는 입장이 완료되었습니다. 다른 조를 선택해 주세요.');
+  const free=state.teams.find(t=>Number(t.members||0)<1);
+  select.value=free?String(free.id):'';
+ }
+});
+function scoreCards(teams,finished=false){
+ // Respect the host-managed team display order returned by hw3_state_get.
+ // Show each team's actual score rank independently of its screen position.
+ const ranked=[...teams].sort((a,b)=>b.score-a.score||a.id-b.id);
+ const rank=new Map(ranked.map((t,i)=>[t.id,1+ranked.filter(x=>x.score>t.score).length]));
+ return teams.map(t=>`<div class="score"><div><span class="muted tiny">${rank.get(t.id)}위</span><div><b>${esc(t.name)}</b></div>${finished?`<small>이번 문제 +${t.round_points||0}점</small>`:''}</div><strong>${t.score}<small>점</small></strong></div>`).join('')
+}
 function hintCards(hints){return hints.length?hints.map(h=>`<div class="hint"><div class="pair"><span>${h.pos}. ${esc(h.text)}</span><span>${h.percent===null||h.percent===undefined?'':esc(h.percent)+'%'}</span></div>${h.percent===null||h.percent===undefined?'':`<div class="bar"><span style="width:${Math.max(0,Math.min(100,Number(h.percent)||0))}%"></span></div>`}</div>`).join(''):'<div class="empty">사회자가 힌트를 공개합니다.</div>'}
 function resultPanel(s){const winners=(s.winners||[]).map(w=>w.name).join(' · ');return `<div class="winner"><div class="muted">최종 우승</div><h1>🏆 ${esc(winners||'우승 조 없음')} 우승!</h1><div class="muted">모든 문제가 종료되었습니다.</div></div><div class="card"><h2>최종 누적 점수</h2><div class="scoreboard">${scoreCards(s.teams)}</div></div>`}
 function render(){if(!state)return;const s=state;
