@@ -107,6 +107,14 @@ function render(){if(!state)return;const s=state;
  show('playerView');const myTeam=s.teams.find(t=>t.id===s.me.team_id);$('playerWho').textContent=`${myTeam?.name||'조'} · ${s.me.nickname}`;
  if(s.phase==='finished'){$('playerMain').innerHTML=resultPanel(s);$('playerScores').innerHTML=correctCountCards(s.teams);return}
  const closed=s.phase==='closed';const active=s.phase==='live';const canSubmit=active&&!s.me.submitted&&!s.me.solved&&!s.timed_out;
+ // Preserve the live answer input node while other teams submit.
+ // Replacing playerMain.innerHTML on every revision would blur the focused mobile input.
+ const viewKey=[s.epoch,s.question_id,s.stage,s.phase,s.me.team_id,s.me.nickname,s.me.submitted,s.me.solved,s.me.solved_stage,myTeam?.name].join(':');
+ if($('playerMain').dataset.viewKey===viewKey && $('playerMain').children.length){
+   $('playerScores').innerHTML=correctCountCards(s.teams);
+   paintCountdown();
+   return;
+ }
  // Show only to a team that solved on an earlier hint, never when the answer is first submitted.
  // No answer word or other team's correct status is included in the notification.
  const solvedEarlier=active&&s.me.solved&&Number.isInteger(Number(s.me.solved_stage))&&Number(s.me.solved_stage)>0&&s.stage>Number(s.me.solved_stage);
@@ -114,6 +122,7 @@ function render(){if(!state)return;const s=state;
  const draftKey=`${s.epoch}:${s.question_id}:${s.stage}`;if(playerDraft.key!==draftKey)playerDraft={key:draftKey,word:''};
  $('playerMain').innerHTML=`${solvedNotice}<div class="card"><div class="meta"><span class="badge">${s.question_number||'-'} / ${s.question_total}번 문제</span><span class="muted tiny">${statPhase(s)}</span></div><h2>문제 힌트</h2>${hintCards(s.hints)}${active?'<div class="timerline" id="playerTimer"><span class="muted tiny">이번 힌트 제출 마감까지</span><strong class="timecount" data-timer>02:00</strong><span data-timer-message></span></div>':''}</div>
  <div class="card"><h2>${esc(myTeam?.name||'우리 조')} 정답 제출</h2>${closed?`<div class="notice">정답: <strong>${esc(s.answer||'')}</strong><br>이번 문제 ${esc(myTeam?.round_points||0)}점 · 현재 누적 ${esc(myTeam?.score||0)}점</div>`:active?`<label class="hide" for="teamAnswer">정답</label><input id="teamAnswer" maxlength="60" placeholder="팀 정답을 입력하세요" ${canSubmit?'':'disabled'}><button class="btn" id="submitAnswer" ${canSubmit?'':'disabled'}>${s.me.submitted?'제출 완료':s.me.solved?'정답 완료':s.timed_out?'시간 종료 · 무응답':'팀 정답 제출'}</button>`:'<div class="muted">사회자의 문제 시작을 기다려 주세요.</div>'}</div>`;
+ $('playerMain').dataset.viewKey=viewKey;
  $('playerScores').innerHTML=correctCountCards(s.teams);paintCountdown();
  const answerInput=$('teamAnswer');if(answerInput&&canSubmit){answerInput.value=playerDraft.word;answerInput.addEventListener('input',()=>{playerDraft.word=answerInput.value});}
  if(canSubmit)$('submitAnswer').onclick=()=>act(async()=>{const word=$('teamAnswer').value.trim();if(!word)throw Error('정답을 입력해 주세요');if(!confirm(`우리 조 정답: ${word}\n이 힌트에서 한 번만 제출할 수 있습니다.`))return;await rpc('hw3_submit',{p_word:word});playerDraft.word='';notify('팀 정답이 제출되었습니다.')});
