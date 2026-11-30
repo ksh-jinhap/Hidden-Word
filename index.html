@@ -30,6 +30,26 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}body{overflow-x:hidden;
 }
 @media(max-width:365px){.wrap{padding-left:9px;padding-right:9px}#playerView .ticker{flex-wrap:wrap}#playerWho{max-width:100%}.scoreboard{gap:7px}#playerScores .score{padding:10px 9px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important}}
+
+/* Final-ceremony: overlay appears 30 seconds after the final answer release. */
+.final-ceremony{position:fixed;inset:0;z-index:500;background:rgba(4,10,24,.91);display:flex;justify-content:center;align-items:center;padding:18px;isolation:isolate}
+.final-ceremony.hide{display:none!important}
+.final-fireworks{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.final-dialog{position:relative;z-index:1;overflow:auto;max-height:90dvh;width:min(640px,100%);padding:clamp(24px,5vw,46px) 22px;background:linear-gradient(150deg,#153f40,#142844 70%,#172649);border:2px solid #56d9b1;border-radius:24px;text-align:center;box-shadow:0 0 65px rgba(52,215,167,.23),0 25px 90px #000b}
+.final-kicker{color:#a4ffe3;letter-spacing:.16em;font-size:14px;font-weight:900}
+.final-title{font-size:clamp(30px,7vw,51px);font-weight:900;line-height:1.3;letter-spacing:-.04em;color:#fff;margin:20px auto 12px;overflow-wrap:anywhere;word-break:keep-all}
+.final-subtitle{color:#cfefe6;font-size:clamp(14px,2.8vw,18px);line-height:1.6;margin:8px 0 25px}
+.final-dialog .btn{font-size:17px;min-height:51px;padding:12px 26px}
+.final-ranking{background:#15233c;border:1px solid #56b49a;border-radius:18px;padding:22px;margin:16px 0}
+.final-ranking h2{color:#a4ffe3;margin-bottom:8px}
+.final-ranking-row{display:grid;grid-template-columns:55px minmax(0,1fr) 85px;align-items:center;gap:10px;padding:14px 12px;border-bottom:1px solid #33475f}
+.final-ranking-row:last-child{border-bottom:0}
+.final-ranking-row strong{text-align:right;font-size:22px;color:#fff;font-variant-numeric:tabular-nums}
+.final-ranking-row .rank{font-weight:900;color:#91e7c8}
+.final-ranking-row .teamname{font-weight:750;overflow-wrap:anywhere}
+.final-ranking-row.champion{background:#254d48;border-radius:10px}
+@media(max-width:520px){.final-dialog{padding:26px 16px}.final-ranking{padding:15px 10px}.final-ranking-row{grid-template-columns:42px minmax(0,1fr) 75px;padding:12px 7px}.final-ranking-row strong{font-size:19px}}
+@media(prefers-reduced-motion:reduce){.final-fireworks{display:none}}
 </style></head><body><div class="wrap">
 <header><div class="brand">HIDDEN <span>WORD</span></div><div class="actions"><button id="adminEntry" class="btn ghost small">사회자</button></div></header>
 <div id="message" class="statusline" aria-live="polite"></div>
@@ -44,7 +64,16 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}body{overflow-x:hidden;
  <div class="card"><h2>조 관리</h2><p class="muted tiny">조당 1명만 입장 가능합니다. ↑·↓로 순서를 바꾸고, 이름 변경·퇴장·삭제를 관리할 수 있습니다.</p><div id="teamEditor"></div><div class="actions"><input id="newTeamName" maxlength="30" placeholder="새 조 이름" style="max-width:240px"><button id="addTeam" class="btn ghost">조 추가</button></div></div>
  <div class="card"><h2>전체 초기화</h2><div class="actions"><button class="btn danger" id="fullReset">참가자·진행·제출·점수 전체 초기화</button></div><div class="floating-note">등록된 문제·힌트와 조 이름은 유지합니다. 기존 참가자는 다시 조와 이름을 선택해야 합니다.</div></div>
 </section>
-<div id="rulesModal" class="modal hide" role="presentation"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="rulesHeading" tabindex="-1"><div class="ticker"><h2 id="rulesHeading">게임 방법</h2><button class="btn ghost small close" id="rulesClose">닫기 ✕</button></div><p><b>목표:</b> 사회자가 출제한 단어를 힌트로 추리해 조별 누적 점수를 높이세요.</p><ol><li><b>입장:</b> 자신의 조와 이름을 선택합니다. 조당 1명만 참여할 수 있습니다.</li><li><b>힌트:</b> 사회자가 문제를 시작하면 첫 번째 힌트가 공개되며 <b>2:00 타이머</b>가 시작됩니다. 다음 힌트도 한 개씩 공개되고 각각 새롭게 2분이 주어집니다. 힌트에 표시된 유사도(%)는 진행자가 정한 게임 수치입니다.</li><li><b>팀 정답:</b> 해당 힌트에서 조당 정답은 <b>1회만 제출</b>할 수 있습니다. 제출한 답은 수정하거나 다시 제출할 수 없습니다.</li><li><b>시간 종료:</b> 2분 안에 제출하지 않으면 그 힌트는 <b>무응답</b>으로 처리되어 제출할 수 없습니다. 다음 힌트가 공개되면 아직 정답을 못 맞힌 조는 다시 도전할 수 있습니다.</li><li><b>자동 점수:</b> 1번 힌트 정답 10점, 2번 9점 … 9번 2점, 10번 1점입니다. 맞힌 조는 같은 문제에 다시 제출하지 않습니다.</li><li><b>정답 확인 안내:</b> 정답을 맞힌 조는 다음 힌트가 공개될 때 ‘정답입니다.’ 안내가 나타납니다. 정답 단어와 획득 점수는 사회자의 정답 공개 이후 확인합니다.</li><li><b>정답 공개:</b> 사회자가 ‘정답 공개’를 누르면 정답과 이번 문제 점수, 누적 점수를 확인할 수 있습니다. 전체 문제가 끝나면 최종 순위와 우승 조가 표시됩니다.</li></ol><div class="notice"><b>기억하세요:</b> 제한시간 종료 전에 제출 버튼을 눌러야 합니다. 다른 조가 아직 답하지 않았다면 사회자는 해당 2분이 끝난 뒤 다음 힌트로 진행합니다. 모든 참여 조가 제출했거나 정답을 맞힌 경우에는 일찍 다음 힌트로 진행할 수 있습니다.</div><button class="btn" id="rulesConfirm">확인 · 게임으로 돌아가기</button></div></div></div><script src="config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script><script>
+<div id="finalCeremonyModal" class="final-ceremony hide" role="presentation" aria-hidden="true">
+ <canvas id="finalFireworks" class="final-fireworks" aria-hidden="true"></canvas>
+ <div class="final-dialog" role="dialog" aria-modal="true" aria-labelledby="finalCeremonyTitle" tabindex="-1">
+  <div class="final-kicker">HIDDEN WORD · FINAL</div>
+  <div id="finalCeremonyTitle" class="final-title" role="status">우승을 축하합니다!</div>
+  <div id="finalCeremonySubtitle" class="final-subtitle">10문제의 최종 결과가 발표되었습니다.</div>
+  <button class="btn" id="finalCeremonyClose">최종 점수 확인하기</button>
+ </div>
+</div>
+<div id="rulesModal" class="modal hide" role="presentation"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="rulesHeading" tabindex="-1"><div class="ticker"><h2 id="rulesHeading">게임 방법</h2><button class="btn ghost small close" id="rulesClose">닫기 ✕</button></div><p><b>목표:</b> 사회자가 출제한 단어를 힌트로 추리해 조별 누적 점수를 높이세요.</p><ol><li><b>입장:</b> 자신의 조와 이름을 선택합니다. 조당 1명만 참여할 수 있습니다.</li><li><b>힌트:</b> 사회자가 문제를 시작하면 첫 번째 힌트가 공개되며 <b>2:00 타이머</b>가 시작됩니다. 다음 힌트도 한 개씩 공개되고 각각 새롭게 2분이 주어집니다. 힌트에 표시된 유사도(%)는 진행자가 정한 게임 수치입니다.</li><li><b>팀 정답:</b> 해당 힌트에서 조당 정답은 <b>1회만 제출</b>할 수 있습니다. 제출한 답은 수정하거나 다시 제출할 수 없습니다.</li><li><b>시간 종료:</b> 2분 안에 제출하지 않으면 그 힌트는 <b>무응답</b>으로 처리되어 제출할 수 없습니다. 다음 힌트가 공개되면 아직 정답을 못 맞힌 조는 다시 도전할 수 있습니다.</li><li><b>자동 점수:</b> 1번 힌트 정답 10점, 2번 9점 … 9번 2점, 10번 1점입니다. 맞힌 조는 같은 문제에 다시 제출하지 않습니다.</li><li><b>정답 확인 안내:</b> 정답을 맞힌 조는 다음 힌트가 공개될 때 ‘정답입니다.’ 안내가 나타납니다. 정답 단어와 획득 점수는 사회자의 정답 공개 이후 확인합니다.</li><li><b>정답 공개:</b> 사회자가 ‘정답 공개’를 누르면 정답과 이번 문제 점수, 누적 점수를 확인할 수 있습니다. 마지막 문제의 정답 공개 30초 후 우승 축하 팝업이 나타납니다. 팝업을 닫으면 모든 조의 최종 누적 점수를 확인할 수 있습니다.</li></ol><div class="notice"><b>기억하세요:</b> 제한시간 종료 전에 제출 버튼을 눌러야 합니다. 다른 조가 아직 답하지 않았다면 사회자는 해당 2분이 끝난 뒤 다음 힌트로 진행합니다. 모든 참여 조가 제출했거나 정답을 맞힌 경우에는 일찍 다음 힌트로 진행할 수 있습니다.</div><button class="btn" id="rulesConfirm">확인 · 게임으로 돌아가기</button></div></div></div><script src="config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script><script>
 (()=>{'use strict';
 const $=id=>document.getElementById(id),cfg=window.HIDDENWORD_CONFIG||{};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -53,6 +82,7 @@ if(missing||!window.supabase){$('message').textContent='config.js의 Supabase �
 const db=window.supabase.createClient(cfg.supabaseUrl,cfg.supabasePublishableKey,{auth:{persistSession:true,autoRefreshToken:true}});
 let state=null,hostQs=[],editorHints=[],mode='join',busy=false,editingId=null,refreshTimer=null,prevEpoch=null,timerAnchor=0,timerRemaining=0,timerExpiredHandled=false;
 let playerDraft={key:'',word:''};
+let finalCeremony=null, finalEventKey='', finalDismissedKey='', finalPopupTimer=null, fireworksFrame=null, fireworksParticles=[], fireworksStarted=0;
 function notify(message,bad=false){$('message').textContent=message;$('message').classList.toggle('err',bad)}
 function show(which){['joinView','loginView','playerView','hostView'].forEach(v=>$(v).classList.toggle('hide',v!==which));mode=which}
 function statPhase(s){return ({ready:'문제 시작 대기',live:'진행 중',closed:'정답 공개',finished:'최종 결과'})[s.phase]||'대기'}
@@ -61,7 +91,7 @@ async function act(work){if(busy)return;busy=true;try{await work();await reload(
 async function ensureAuth(){const {data:{session}}=await db.auth.getSession();if(session)return session.user;const {data,error}=await db.auth.signInAnonymously();if(error)throw error;return data.user}
 async function reload(){const {data:{session}}=await db.auth.getSession();if(!session)return;const next=await rpc('hw3_state_get');
  if(prevEpoch!==null&&prevEpoch!==next.epoch&&next.me===null&&!next.host){notify('게임이 초기화되었습니다. 조와 이름으로 다시 입장하세요.');}
- prevEpoch=next.epoch;state=next;syncTimer(next);render();if(next.host)await refreshQuestionHistory();}
+ prevEpoch=next.epoch;state=next;syncTimer(next);render();await syncFinalCeremony();if(next.host)await refreshQuestionHistory();}
 function syncTimer(s){timerAnchor=performance.now();timerRemaining=Math.max(0,Number(s.remaining_ms)||0);timerExpiredHandled=!!s.timed_out;}
 function paintCountdown(){if(!state||state.phase!=='live')return;const remaining=Math.max(0,timerRemaining-(performance.now()-timerAnchor));const expired=remaining<=0;const totalSeconds=Math.ceil(remaining/1000);const text=`${String(Math.floor(totalSeconds/60)).padStart(2,'0')}:${String(totalSeconds%60).padStart(2,'0')}`;
  document.querySelectorAll('[data-timer]').forEach(e=>e.textContent=text);
@@ -106,11 +136,66 @@ function correctCountCards(teams){
 }
 function hintCards(hints){return hints.length?hints.map(h=>`<div class="hint"><div class="pair"><span>${h.pos}. ${esc(h.text)}</span><span>${h.percent===null||h.percent===undefined?'':esc(h.percent)+'%'}</span></div>${h.percent===null||h.percent===undefined?'':`<div class="bar"><span style="width:${Math.max(0,Math.min(100,Number(h.percent)||0))}%"></span></div>`}</div>`).join(''):'<div class="empty">사회자가 힌트를 공개합니다.</div>'}
 function resultPanel(s){const winners=(s.winners||[]).map(w=>w.name).join(' · ');return `<div class="winner"><div class="muted">최종 우승</div><h1>🏆 ${esc(winners||'우승 조 없음')} 우승!</h1><div class="muted">모든 문제가 종료되었습니다.</div></div><div class="card"><h2>최종 누적 점수</h2><div class="scoreboard">${scoreCards(s.teams)}</div></div>`}
+function finalEventStored(key){if(finalDismissedKey===key)return true;try{return sessionStorage.getItem('hw3-final-seen:'+key)==='1'}catch(e){return false}}
+function setFinalEventStored(key){finalDismissedKey=key;try{sessionStorage.setItem('hw3-final-seen:'+key,'1')}catch(e){}}
+function hideFinalModal(){const el=$('finalCeremonyModal');el.classList.add('hide');el.setAttribute('aria-hidden','true');stopFireworks();}
+function stopFireworks(){if(fireworksFrame!==null){cancelAnimationFrame(fireworksFrame);fireworksFrame=null;}fireworksParticles=[];const canvas=$('finalFireworks'),ctx=canvas.getContext('2d');if(ctx)ctx.clearRect(0,0,canvas.width,canvas.height)}
+function startFireworks(){
+ if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const canvas=$('finalFireworks'),ctx=canvas.getContext('2d');if(!ctx)return;
+ stopFireworks();const w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(2,devicePixelRatio||1);
+ canvas.width=Math.floor(w*dpr);canvas.height=Math.floor(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
+ const colors=['#64efc2','#f7d76c','#74b7ff','#ff9dab','#e6b0ff','#ffffff'];
+ function burst(){const cx=w*(.14+Math.random()*.72),cy=h*(.12+Math.random()*.5);for(let i=0;i<55;i++){
+  const angle=Math.random()*Math.PI*2,vel=1.5+Math.random()*4;
+  fireworksParticles.push({x:cx,y:cy,vx:Math.cos(angle)*vel,vy:Math.sin(angle)*vel,life:1,color:colors[(Math.random()*colors.length)|0],size:1.2+Math.random()*2.5});
+ }}
+ fireworksStarted=performance.now();let lastBurst=-1000;burst();
+ function frame(now){ctx.clearRect(0,0,w,h);if(now-fireworksStarted<7000&&now-lastBurst>650){burst();lastBurst=now}
+  fireworksParticles=fireworksParticles.filter(p=>p.life>0);for(const p of fireworksParticles){p.x+=p.vx;p.y+=p.vy;p.vy+=.035;p.vx*=.99;p.life-=.012;ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,Math.PI*2);ctx.fill()}
+  ctx.globalAlpha=1;if(now-fireworksStarted<9000&&(!$('finalCeremonyModal').classList.contains('hide')))fireworksFrame=requestAnimationFrame(frame);else fireworksFrame=null;
+ } fireworksFrame=requestAnimationFrame(frame);
+}
+function finalScoreHtml(info){
+ const teams=[...(info?.scores||[])].sort((a,b)=>Number(b.score)-Number(a.score)||Number(a.sort_order)-Number(b.sort_order)||Number(a.id)-Number(b.id));
+ const best=teams.length?Number(teams[0].score):null;
+ const rows=teams.map((t,i)=>{const rank=1+teams.filter(x=>Number(x.score)>Number(t.score)).length;return `<div class="final-ranking-row ${Number(t.score)===best?'champion':''}"><span class="rank">${rank}위</span><span class="teamname">${esc(t.name)}${Number(t.score)===best?' 🏆':''}</span><strong>${Number(t.score)}점</strong></div>`}).join('');
+ return `<section class="final-ranking" aria-label="최종 조별 점수"><h2>최종 조별 점수</h2><p class="muted tiny" style="margin:0 0 12px">10문제 누적 점수 · 공동 순위 포함</p>${rows||'<p class="muted">등록된 조가 없습니다.</p>'}</section>`;
+}
+function finalIsDismissed(){return !!finalCeremony&&finalEventStored(finalEventKey)}
+function showFinalModal(){
+ if(!finalCeremony?.ready||!finalEventKey||finalIsDismissed()||!state||!['closed','finished'].includes(state.phase))return;
+ if(Number(finalCeremony.wait_ms)>0&&performance.now()<finalCeremonyDueAt)return;
+ const winners=finalCeremony.winners||[];const names=winners.map(w=>String(w.name)).join(' · ');
+ $('finalCeremonyTitle').textContent=winners.length>1?`${names} 공동 우승 축하합니다!`:winners.length===1?`${names} 우승 축하합니다!`:'최종 결과 발표!';
+ $('finalCeremonySubtitle').textContent='모든 문제가 종료되었습니다. 축하드립니다!';
+ const modal=$('finalCeremonyModal');modal.classList.remove('hide');modal.setAttribute('aria-hidden','false');$('finalCeremonyClose').focus();startFireworks();
+}
+let finalCeremonyDueAt=Infinity;
+async function syncFinalCeremony(){
+ if(!state||(!state.host&&!state.me)||!['closed','finished'].includes(state.phase)||Number(state.question_number)!==Number(state.question_total)||!Number(state.question_total)){
+  if(finalPopupTimer!==null)clearTimeout(finalPopupTimer);finalPopupTimer=null;finalCeremony=null;finalEventKey='';finalCeremonyDueAt=Infinity;hideFinalModal();return;
+ }
+ const info=await rpc('hw3_final_ceremony_state');if(!info?.ready)return;
+ const eventKey=`${info.epoch}:${info.final_closed_at}`;
+ if(finalEventKey!==eventKey){if(finalPopupTimer!==null)clearTimeout(finalPopupTimer);finalPopupTimer=null;hideFinalModal();finalEventKey=eventKey;}
+ finalCeremony=info;finalCeremonyDueAt=performance.now()+Math.max(0,Number(info.wait_ms)||0);
+ if(finalIsDismissed()){if(finalPopupTimer!==null)clearTimeout(finalPopupTimer);finalPopupTimer=null;hideFinalModal();if(!state.host)render();return;}
+ if(!modalIsVisible()&&finalPopupTimer===null){const delay=Math.max(0,Number(info.wait_ms)||0);finalPopupTimer=setTimeout(()=>{finalPopupTimer=null;showFinalModal()},delay)}
+ if(Number(info.wait_ms)<=0&&!modalIsVisible())showFinalModal();
+}
+function modalIsVisible(){return !$('finalCeremonyModal').classList.contains('hide')}
+$('finalCeremonyClose').onclick=()=>{
+ if(!finalEventKey)return;setFinalEventStored(finalEventKey);if(finalPopupTimer!==null)clearTimeout(finalPopupTimer);finalPopupTimer=null;hideFinalModal();
+ if(state&&!state.host)render();else if(state?.host){$('hostFinish').classList.remove('hide');$('hostFinish').innerHTML=finalScoreHtml(finalCeremony)}
+};
 function render(){if(!state)return;const s=state;
  if(s.host){show('hostView');renderHost(s);return}
  if(!s.me){show('joinView');teamOptions();return}
  show('playerView');const myTeam=s.teams.find(t=>t.id===s.me.team_id);$('playerWho').textContent=`${myTeam?.name||'조'} · ${s.me.nickname}`;
- if(s.phase==='finished'){$('playerMain').innerHTML=resultPanel(s);$('playerScores').innerHTML=correctCountCards(s.teams);return}
+ if(finalIsDismissed()&&['closed','finished'].includes(s.phase)){$('playerMain').innerHTML=finalScoreHtml(finalCeremony);$('playerMain').dataset.viewKey='';$('playerScores').innerHTML='';$('playerScores').parentElement.classList.add('hide');return}
+ $('playerScores').parentElement.classList.remove('hide');
+ if(s.phase==='finished'){$('playerMain').innerHTML='<div class="card"><h2>최종 결과 발표 준비 중</h2><p class="muted">마지막 정답 공개 30초 후 우승 조가 발표됩니다.</p></div>';$('playerScores').innerHTML=correctCountCards(s.teams);return}
  const closed=s.phase==='closed';const active=s.phase==='live';const canSubmit=active&&!s.me.submitted&&!s.me.solved&&!s.timed_out;
  // Preserve the live answer input node while other teams submit.
  // Replacing playerMain.innerHTML on every revision would blur the focused mobile input.
@@ -181,7 +266,7 @@ function renderHost(s){$('hostPhase').textContent=statPhase(s);$('hostQuestionCo
  $('hostAnswer').textContent=`현재 정답: ${s.answer||'-'}`;$('hostHintList').innerHTML=hintCards(s.hints);
  $('hostScores').innerHTML=scoreCards(s.teams,s.phase==='closed');paintCountdown();
  // The question selector owns submission history; renderHost never overwrites it.
- $('hostFinish').classList.toggle('hide',s.phase!=='finished');$('hostFinish').innerHTML=s.phase==='finished'?resultPanel(s):'';
+ $('hostFinish').classList.toggle('hide',!finalIsDismissed());$('hostFinish').innerHTML=finalIsDismissed()?finalScoreHtml(finalCeremony):'';
  $('hostStart').disabled=s.phase!=='ready'||!s.question_total;
  $('hostReveal').disabled=s.phase!=='live'||s.stage>=s.hint_total;
  const closure=closeAvailability(s);
@@ -270,13 +355,13 @@ async function refresh(){if(pollBusy||busy)return;pollBusy=true;try{const {data:
  if(changed){
   const previousTotal=state?.question_total;
   const resetForPlayer=state&&!state.host&&state.epoch!==next.epoch&&next.me===null;
-  state=next;prevEpoch=next.epoch;syncTimer(next);render();
+  state=next;prevEpoch=next.epoch;syncTimer(next);render();await syncFinalCeremony();
   if(resetForPlayer)notify('게임이 전체 초기화되었습니다. 조와 이름으로 다시 입장해 주세요.');
   if(next.host&&(hostKey!==lastHostKey||!hostWas)){renderTeamsEditor();if(next.question_total!==previousTotal||!hostWas)await reloadHostQuestions()}
   if(next.host)await refreshQuestionHistory();lastHostKey=hostKey
  }
  }catch(e){notify('연결 확인 필요: '+e.message,true)}finally{pollBusy=false}}
-async function init(){try{const {data:{session}}=await db.auth.getSession();if(session){state=await rpc('hw3_state_get');prevEpoch=state.epoch;syncTimer(state);render();if(state.host){await reloadHostQuestions();lastHostKey=JSON.stringify([state.teams.map(t=>[t.id,t.name,t.members,t.sort_order]),state.question_total])}}else{show('joinView');await ensureAuth();state=await rpc('hw3_state_get');prevEpoch=state.epoch;syncTimer(state);render()}
+async function init(){try{const {data:{session}}=await db.auth.getSession();if(session){state=await rpc('hw3_state_get');prevEpoch=state.epoch;syncTimer(state);render();await syncFinalCeremony();if(state.host){await reloadHostQuestions();lastHostKey=JSON.stringify([state.teams.map(t=>[t.id,t.name,t.members,t.sort_order]),state.question_total])}}else{show('joinView');await ensureAuth();state=await rpc('hw3_state_get');prevEpoch=state.epoch;syncTimer(state);render();await syncFinalCeremony()}
  db.channel('hw3-live').on('postgres_changes',{event:'*',schema:'public',table:'hw3_state'},()=>refresh()).subscribe();setInterval(refresh,2500);setInterval(paintCountdown,250);
  }catch(e){notify('초기화 오류: '+e.message,true);console.error(e)}}
 init();
