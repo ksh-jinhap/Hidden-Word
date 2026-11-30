@@ -39,7 +39,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}body{overflow-x:hidden;
  <div class="card"><h2>조 관리</h2><p class="muted tiny">조당 1명만 입장 가능합니다. ↑·↓로 순서를 바꾸고, 이름 변경·퇴장·삭제를 관리할 수 있습니다.</p><div id="teamEditor"></div><div class="actions"><input id="newTeamName" maxlength="30" placeholder="새 조 이름" style="max-width:240px"><button id="addTeam" class="btn ghost">조 추가</button></div></div>
  <div class="card"><h2>전체 초기화</h2><div class="actions"><button class="btn danger" id="fullReset">참가자·진행·제출·점수 전체 초기화</button></div><div class="floating-note">등록된 문제·힌트와 조 이름은 유지합니다. 기존 참가자는 다시 조와 이름을 선택해야 합니다.</div></div>
 </section>
-<div id="rulesModal" class="modal hide" role="presentation"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="rulesHeading" tabindex="-1"><div class="ticker"><h2 id="rulesHeading">게임 방법</h2><button class="btn ghost small close" id="rulesClose">닫기 ✕</button></div><p><b>목표:</b> 사회자가 출제한 단어를 힌트로 추리해 조별 누적 점수를 높이세요.</p><ol><li><b>입장:</b> 자신의 조와 이름을 선택합니다. 조당 1명만 참여할 수 있습니다.</li><li><b>힌트:</b> 사회자가 문제를 시작하면 첫 번째 힌트가 공개되며 <b>2:00 타이머</b>가 시작됩니다. 다음 힌트도 한 개씩 공개되고 각각 새롭게 2분이 주어집니다. 힌트에 표시된 유사도(%)는 진행자가 정한 게임 수치입니다.</li><li><b>팀 정답:</b> 해당 힌트에서 조당 정답은 <b>1회만 제출</b>할 수 있습니다. 제출한 답은 수정하거나 다시 제출할 수 없습니다.</li><li><b>시간 종료:</b> 2분 안에 제출하지 않으면 그 힌트는 <b>무응답</b>으로 처리되어 제출할 수 없습니다. 다음 힌트가 공개되면 아직 정답을 못 맞힌 조는 다시 도전할 수 있습니다.</li><li><b>자동 점수:</b> 1번 힌트 정답 10점, 2번 9점 … 9번 2점, 10번 1점입니다. 맞힌 조는 같은 문제에 다시 제출하지 않습니다.</li><li><b>정답 확인 안내:</b> 정답을 맞힌 조는 다음 힌트가 공개될 때 ‘정답을 맞추셨습니다.’ 안내가 나타납니다. 정답 단어와 획득 점수는 사회자의 정답 공개 이후 확인합니다.</li><li><b>정답 공개:</b> 사회자가 ‘정답 공개’를 누르면 정답과 이번 문제 점수, 누적 점수를 확인할 수 있습니다. 전체 문제가 끝나면 최종 순위와 우승 조가 표시됩니다.</li></ol><div class="notice"><b>기억하세요:</b> 제한시간 종료 전에 제출 버튼을 눌러야 합니다. 다른 조가 아직 답하지 않았다면 사회자는 해당 2분이 끝난 뒤 다음 힌트로 진행합니다. 모든 참여 조가 제출했거나 정답을 맞힌 경우에는 일찍 다음 힌트로 진행할 수 있습니다.</div><button class="btn" id="rulesConfirm">확인 · 게임으로 돌아가기</button></div></div></div><script src="config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script><script>
+<div id="rulesModal" class="modal hide" role="presentation"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="rulesHeading" tabindex="-1"><div class="ticker"><h2 id="rulesHeading">게임 방법</h2><button class="btn ghost small close" id="rulesClose">닫기 ✕</button></div><p><b>목표:</b> 사회자가 출제한 단어를 힌트로 추리해 조별 누적 점수를 높이세요.</p><ol><li><b>입장:</b> 자신의 조와 이름을 선택합니다. 조당 1명만 참여할 수 있습니다.</li><li><b>힌트:</b> 사회자가 문제를 시작하면 첫 번째 힌트가 공개되며 <b>2:00 타이머</b>가 시작됩니다. 다음 힌트도 한 개씩 공개되고 각각 새롭게 2분이 주어집니다. 힌트에 표시된 유사도(%)는 진행자가 정한 게임 수치입니다.</li><li><b>팀 정답:</b> 해당 힌트에서 조당 정답은 <b>1회만 제출</b>할 수 있습니다. 제출한 답은 수정하거나 다시 제출할 수 없습니다.</li><li><b>시간 종료:</b> 2분 안에 제출하지 않으면 그 힌트는 <b>무응답</b>으로 처리되어 제출할 수 없습니다. 다음 힌트가 공개되면 아직 정답을 못 맞힌 조는 다시 도전할 수 있습니다.</li><li><b>자동 점수:</b> 1번 힌트 정답 10점, 2번 9점 … 9번 2점, 10번 1점입니다. 맞힌 조는 같은 문제에 다시 제출하지 않습니다.</li><li><b>정답 확인 안내:</b> 정답을 맞힌 조는 다음 힌트가 공개될 때 ‘정답입니다.’ 안내가 나타납니다. 정답 단어와 획득 점수는 사회자의 정답 공개 이후 확인합니다.</li><li><b>정답 공개:</b> 사회자가 ‘정답 공개’를 누르면 정답과 이번 문제 점수, 누적 점수를 확인할 수 있습니다. 전체 문제가 끝나면 최종 순위와 우승 조가 표시됩니다.</li></ol><div class="notice"><b>기억하세요:</b> 제한시간 종료 전에 제출 버튼을 눌러야 합니다. 다른 조가 아직 답하지 않았다면 사회자는 해당 2분이 끝난 뒤 다음 힌트로 진행합니다. 모든 참여 조가 제출했거나 정답을 맞힌 경우에는 일찍 다음 힌트로 진행할 수 있습니다.</div><button class="btn" id="rulesConfirm">확인 · 게임으로 돌아가기</button></div></div></div><script src="config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script><script>
 (()=>{'use strict';
 const $=id=>document.getElementById(id),cfg=window.HIDDENWORD_CONFIG||{};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -118,7 +118,7 @@ function render(){if(!state)return;const s=state;
  // Show only to a team that solved on an earlier hint, never when the answer is first submitted.
  // No answer word or other team's correct status is included in the notification.
  const solvedEarlier=active&&s.me.solved&&Number.isInteger(Number(s.me.solved_stage))&&Number(s.me.solved_stage)>0&&s.stage>Number(s.me.solved_stage);
- const solvedNotice=solvedEarlier?'<div class="solved-alert" role="status" aria-live="polite"><strong>정답을 맞추셨습니다.</strong><span>이 문제는 이미 정답 처리되었습니다. 다음 문제를 기다려 주세요.</span></div>':'';
+ const solvedNotice=solvedEarlier?'<div class="solved-alert" role="status" aria-live="polite"><strong>정답입니다.</strong><span>이전 힌트에서 정답을 맞혔습니다. 다음 문제를 기다려 주세요.</span></div>':'';
  const draftKey=`${s.epoch}:${s.question_id}:${s.stage}`;if(playerDraft.key!==draftKey)playerDraft={key:draftKey,word:''};
  $('playerMain').innerHTML=`${solvedNotice}<div class="card"><div class="meta"><span class="badge">${s.question_number||'-'} / ${s.question_total}번 문제</span><span class="muted tiny">${statPhase(s)}</span></div><h2>문제 힌트</h2>${hintCards(s.hints)}${active?'<div class="timerline" id="playerTimer"><span class="muted tiny">이번 힌트 제출 마감까지</span><strong class="timecount" data-timer>02:00</strong><span data-timer-message></span></div>':''}</div>
  <div class="card"><h2>${esc(myTeam?.name||'우리 조')} 정답 제출</h2>${closed?`<div class="notice">정답: <strong>${esc(s.answer||'')}</strong><br>이번 문제 ${esc(myTeam?.round_points||0)}점 · 현재 누적 ${esc(myTeam?.score||0)}점</div>`:active?`<label class="hide" for="teamAnswer">정답</label><input id="teamAnswer" maxlength="60" placeholder="팀 정답을 입력하세요" ${canSubmit?'':'disabled'}><button class="btn" id="submitAnswer" ${canSubmit?'':'disabled'}>${s.me.submitted?'제출 완료':s.me.solved?'정답 완료':s.timed_out?'시간 종료 · 무응답':'팀 정답 제출'}</button>`:'<div class="muted">사회자의 문제 시작을 기다려 주세요.</div>'}</div>`;
@@ -230,9 +230,25 @@ $('joinBtn').onclick=()=>act(async()=>{await ensureAuth();const id=Number($('joi
 $('hostLogin').onclick=()=>act(async()=>{const {error}=await db.auth.signInWithPassword({email:$('hostEmail').value.trim(),password:$('hostPassword').value});if(error)throw error;const v=await rpc('hw3_state_get');if(!v.host){await db.auth.signOut();throw Error('등록된 사회자 계정이 아닙니다')}state=v;render();await reloadHostQuestions();$('hostPassword').value='';notify('사회자 로그인 완료')});
 $('hostLogout').onclick=()=>act(async()=>{await db.auth.signOut();state=null;hostQs=[];prevEpoch=null;show('joinView');notify('로그아웃되었습니다')});
 for(const [id,action] of [['hostStart','start'],['hostReveal','reveal'],['hostClose','close'],['hostNext','next']])$(id).onclick=()=>act(async()=>{if(action==='close'&&!closeAvailability(state).allowed)throw Error('모든 참여 조가 정답을 맞히거나 마지막 힌트의 제한시간이 종료되어야 공개할 수 있습니다');if(action==='close'&&!confirm('정답을 공개하고 이 문제를 종료할까요?'))return;await rpc('hw3_host_action',{p_action:action});notify(action==='close'?'문제 정답과 점수가 공개되었습니다':'진행 상태가 반영됐습니다')});
-$('fullReset').onclick=()=>act(async()=>{if(!confirm('모든 참가자 입장 기록·제출·점수·진행 상태를 초기화할까요?\n문제·힌트·조 이름은 유지됩니다.'))return;
- const entered=prompt('완전히 초기화하려면 초기화 라고 입력하세요');if(entered!=='초기화')return;
- await rpc('hw3_host_action',{p_action:'reset'});await reloadHostQuestions();notify('전체 초기화 완료. 모든 참가자는 다시 입장해야 합니다.')});
+$('fullReset').onclick=async()=>{
+ if(busy)return;
+ if(!confirm('게임 진행 중이거나 참가자가 접속해 있어도 전체 초기화합니다.\n참가자 등록·제출·무응답·점수가 모두 삭제됩니다.\n문제·힌트·조 이름은 유지합니다. 계속할까요?'))return;
+ const entered=prompt('실행하려면 초기화 라고 입력하세요');
+ if(entered!=='초기화'){notify('초기화가 취소되었습니다.');return;}
+ busy=true;const button=$('fullReset');button.disabled=true;
+ try{
+  const result=await rpc('hw3_force_reset');
+  // Never report success from the RPC alone: fetch authoritative post-reset state.
+  await reload();
+  await reloadHostQuestions();
+  renderTeamsEditor();
+  if(!state?.host||state.phase!=='ready'||Number(state.stage)!==0||state.teams.some(t=>Number(t.members)>0||Number(t.score)!==0))throw Error('초기화 요청 후 상태 확인에 실패했습니다. 사회자 화면을 새로고침해 확인하세요.');
+  prevEpoch=state.epoch;
+  lastHostKey=JSON.stringify([state.teams.map(t=>[t.id,t.name,t.members,t.sort_order]),state.question_total]);
+  notify('전체 초기화 완료. 진행·제출·점수·참가 기록이 정리되었습니다. 참가자는 다시 입장하세요.');
+ }catch(e){notify('전체 초기화 실패: '+e.message,true);console.error(e)}
+ finally{button.disabled=false;busy=false;}
+};
 $('questionSelect').onchange=()=>setQuestionEditor($('questionSelect').value||null);
 $('newQuestion').onclick=()=>{$('questionSelect').value='';setQuestionEditor(null)};
 $('addHint').onclick=()=>{if(editorHints.length>=10){notify('힌트는 최대 10개까지 가능합니다',true);return}editorHints.push({text:'',percent:''});paintHintEditor()};
@@ -242,8 +258,17 @@ $('deleteQuestion').onclick=()=>act(async()=>{if(!editingId)throw Error('삭제�
 $('addTeam').onclick=()=>act(async()=>{const name=$('newTeamName').value.trim();if(!name)throw Error('조 이름을 입력하세요');await rpc('hw3_team_add',{p_name:name});$('newTeamName').value='';await reload();renderTeamsEditor();notify('조가 추가되었습니다')});
 let lastHostKey='',pollBusy=false;
 async function refresh(){if(pollBusy||busy)return;pollBusy=true;try{const {data:{session}}=await db.auth.getSession();if(!session)return;const next=await rpc('hw3_state_get');const hostKey=next.host?JSON.stringify([next.teams.map(t=>[t.id,t.name,t.members,t.sort_order]),next.question_total]):'';
- const hostWas=state?.host;const changed=JSON.stringify([next.epoch,next.revision,next.question_id,next.phase,next.teams.map(t=>[t.id,t.name,t.members,t.sort_order,t.solved,t.submitted])])!==JSON.stringify([state?.epoch,state?.revision,state?.question_id,state?.phase,state?.teams?.map(t=>[t.id,t.name,t.members,t.sort_order,t.solved,t.submitted])]);
- if(changed||next.host&&state?.host&&next.timed_out!==state?.timed_out){const previousTotal=state?.question_total;state=next;syncTimer(next);render();if(next.host&&(hostKey!==lastHostKey||!hostWas)){renderTeamsEditor();if(next.question_total!==previousTotal||!hostWas)await reloadHostQuestions()}if(next.host)await refreshQuestionHistory();lastHostKey=hostKey}
+ const hostWas=state?.host;
+ const snapshot=x=>x?JSON.stringify([x.epoch,x.revision,x.question_id,x.stage,x.phase,x.timed_out,x.me?.team_id,x.me?.submitted,x.me?.solved,x.me?.solved_stage,(x.hints||[]).length,(x.teams||[]).map(t=>[t.id,t.name,t.members,t.sort_order,t.solved,t.submitted,t.correct_count])]):'';
+ const changed=snapshot(next)!==snapshot(state);
+ if(changed){
+  const previousTotal=state?.question_total;
+  const resetForPlayer=state&&!state.host&&state.epoch!==next.epoch&&next.me===null;
+  state=next;prevEpoch=next.epoch;syncTimer(next);render();
+  if(resetForPlayer)notify('게임이 전체 초기화되었습니다. 조와 이름으로 다시 입장해 주세요.');
+  if(next.host&&(hostKey!==lastHostKey||!hostWas)){renderTeamsEditor();if(next.question_total!==previousTotal||!hostWas)await reloadHostQuestions()}
+  if(next.host)await refreshQuestionHistory();lastHostKey=hostKey
+ }
  }catch(e){notify('연결 확인 필요: '+e.message,true)}finally{pollBusy=false}}
 async function init(){try{const {data:{session}}=await db.auth.getSession();if(session){state=await rpc('hw3_state_get');prevEpoch=state.epoch;syncTimer(state);render();if(state.host){await reloadHostQuestions();lastHostKey=JSON.stringify([state.teams.map(t=>[t.id,t.name,t.members,t.sort_order]),state.question_total])}}else{show('joinView');await ensureAuth();state=await rpc('hw3_state_get');prevEpoch=state.epoch;syncTimer(state);render()}
  db.channel('hw3-live').on('postgres_changes',{event:'*',schema:'public',table:'hw3_state'},()=>refresh()).subscribe();setInterval(refresh,2500);setInterval(paintCountdown,250);
